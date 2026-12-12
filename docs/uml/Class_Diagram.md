@@ -1,4 +1,4 @@
-'''mermaid
+```mermaid
 classDiagram
     direction LR
 
@@ -121,4 +121,4 @@ classDiagram
     %% Constraints
     note for Ticket "UNIQUE (consultation_day_id, ticket_number). Partial UNIQUE (consultation_day_id, patient_id) where status is EN_ATTENTE, APPELE or EN_CONSULTATION: one active ticket per patient per day. CHECK: patient_id or walk_in_name must be set."
     note for TicketStatusHistory "from_status is NULL on the first row (ticket creation)."
-    '''
+ ```
