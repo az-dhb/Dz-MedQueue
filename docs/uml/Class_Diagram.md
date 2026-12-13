@@ -1,41 +1,3 @@
-### Entities and attributes
-
-- **users**: id (PK), email (unique), password_hash, full_name, phone, role, is_active, created_at
-- **specialties**: id (PK), name (unique), avg_duration_min
-- **doctor_profiles**: user_id (PK, FK), specialty_id (FK), office_label
-- **visit_reasons**: id (PK), code (unique), label, duration_min, is_priority
-- **consultation_days**: id (PK), doctor_id (FK), created_by (FK), day_date, start_time, end_time, status, created_at
-- **tickets**: id (PK), consultation_day_id (FK), patient_id (FK, nullable), walk_in_name, reason_id (FK), ticket_number, status, duration_min, queue_position, estimated_time, qr_token (unique), created_at, called_at, started_at, ended_at
-- **ticket_status_history**: id (PK), ticket_id (FK), from_status, to_status, changed_by (FK), changed_at
-
-### Relationships and cardinalities
-
-- User 1 — 0..1 DoctorProfile
-- Specialty 1 — 0..* DoctorProfile
-- User (doctor) 1 — 0..* ConsultationDay
-- User (secretary) 1 — 0..* ConsultationDay
-- ConsultationDay 1 — 0..* Ticket
-- User (patient) 1 — 0..* Ticket
-- VisitReason 1 — 0..* Ticket
-- Ticket 1 — 1..* TicketStatusHistory
-- User 1 — 0..* TicketStatusHistory
-
-### Foreign key constraints
-
-|Foreign key|References|On delete|
-|---|---|---|
-|doctor_profiles.user_id|users.id|CASCADE|
-|doctor_profiles.specialty_id|specialties.id|RESTRICT|
-|consultation_days.doctor_id|users.id|RESTRICT|
-|consultation_days.created_by|users.id|RESTRICT|
-|tickets.consultation_day_id|consultation_days.id|CASCADE|
-|tickets.patient_id|users.id|RESTRICT|
-|tickets.reason_id|visit_reasons.id|RESTRICT|
-|ticket_status_history.ticket_id|tickets.id|CASCADE|
-|ticket_status_history.changed_by|users.id|RESTRICT|
-
-
-
 
 ```mermaid
 classDiagram
@@ -161,3 +123,38 @@ classDiagram
     note for Ticket "UNIQUE (consultation_day_id, ticket_number). Partial UNIQUE (consultation_day_id, patient_id) where status is EN_ATTENTE, APPELE or EN_CONSULTATION: one active ticket per patient per day. CHECK: patient_id or walk_in_name must be set."
     note for TicketStatusHistory "from_status is NULL on the first row (ticket creation)."
  ```
+### Entities and attributes
+
+- **users**: id (PK), email (unique), password_hash, full_name, phone, role, is_active, created_at
+- **specialties**: id (PK), name (unique), avg_duration_min
+- **doctor_profiles**: user_id (PK, FK), specialty_id (FK), office_label
+- **visit_reasons**: id (PK), code (unique), label, duration_min, is_priority
+- **consultation_days**: id (PK), doctor_id (FK), created_by (FK), day_date, start_time, end_time, status, created_at
+- **tickets**: id (PK), consultation_day_id (FK), patient_id (FK, nullable), walk_in_name, reason_id (FK), ticket_number, status, duration_min, queue_position, estimated_time, qr_token (unique), created_at, called_at, started_at, ended_at
+- **ticket_status_history**: id (PK), ticket_id (FK), from_status, to_status, changed_by (FK), changed_at
+
+### Relationships and cardinalities
+
+- User 1 — 0..1 DoctorProfile
+- Specialty 1 — 0..* DoctorProfile
+- User (doctor) 1 — 0..* ConsultationDay
+- User (secretary) 1 — 0..* ConsultationDay
+- ConsultationDay 1 — 0..* Ticket
+- User (patient) 1 — 0..* Ticket
+- VisitReason 1 — 0..* Ticket
+- Ticket 1 — 1..* TicketStatusHistory
+- User 1 — 0..* TicketStatusHistory
+
+### Foreign key constraints
+
+|Foreign key|References|On delete|
+|---|---|---|
+|doctor_profiles.user_id|users.id|CASCADE|
+|doctor_profiles.specialty_id|specialties.id|RESTRICT|
+|consultation_days.doctor_id|users.id|RESTRICT|
+|consultation_days.created_by|users.id|RESTRICT|
+|tickets.consultation_day_id|consultation_days.id|CASCADE|
+|tickets.patient_id|users.id|RESTRICT|
+|tickets.reason_id|visit_reasons.id|RESTRICT|
+|ticket_status_history.ticket_id|tickets.id|CASCADE|
+|ticket_status_history.changed_by|users.id|RESTRICT|
