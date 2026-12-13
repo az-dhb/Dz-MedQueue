@@ -63,4 +63,14 @@ sequenceDiagram
 
                 opt Échec de génération du QR
                     QR-->>SVC: Exception
-                    Note over SVC: Le ticket
+                    Note over SVC: Le ticket reste valide, le QR sera régénéré côté client
+                end
+
+                QR-->>SVC: Image QR en base64
+                SVC-->>API: Ticket + heure estimée + QR
+                API-->>FE: 201 Created
+                FE-->>P: Affiche le ticket, le QR et l'heure estimée de passage
+            end
+        end
+    end
+```
