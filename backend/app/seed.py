@@ -1,10 +1,11 @@
-"""Données de démonstration. Depuis backend/ : SEED_PASSWORD=... python -m app.seed
+"""Données de démonstration. Depuis backend/ : python -m app.seed
+
+SEED_PASSWORD se définit dans .env.
 
 Peut être relancé : les lignes existantes ne sont pas dupliquées.
 """
 
 import csv
-import os
 import secrets
 import sys
 from datetime import datetime, time
@@ -77,7 +78,10 @@ def seed(db: Session, password: str) -> list[str]:
         user(f"patient{i}@example.com", f"Patient {i}", Role.PATIENT)
         for i in range(1, 4)
     ]
-    specialty = db.scalar(select(Specialty).filter_by(name="Médecine générale"))
+    # Créée ici si le CSV ne la contient pas (ou si sa ligne est rejetée)
+    specialty = get_or_create(
+        db, Specialty, {"name": "Médecine générale"}, avg_duration_min=15
+    )
     get_or_create(
         db,
         DoctorProfile,
@@ -156,7 +160,7 @@ def seed(db: Session, password: str) -> list[str]:
 def main() -> None:
     if settings.environment == "production":
         sys.exit("Le seed de démonstration est interdit en production.")
-    password = os.environ.get("SEED_PASSWORD", "")
+    password = settings.seed_password  # variable d'environnement ou fichier .env
     if len(password) < 8:
         sys.exit("Définir SEED_PASSWORD (8 caractères minimum).")
     with SessionLocal() as db:
