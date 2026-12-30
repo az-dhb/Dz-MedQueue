@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
 
+    # Mot de passe des comptes de démonstration (script app.seed uniquement)
+    seed_password: str = ""
+
     # Lit ../.env (racine du dépôt) puis .env (dossier backend), le second prime
     model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
 

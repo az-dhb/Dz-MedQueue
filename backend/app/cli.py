@@ -11,7 +11,7 @@ import sys
 from pydantic import EmailStr, TypeAdapter, ValidationError
 
 from app import models  # noqa: F401
-from app.core.database import Base, SessionLocal, engine
+from app.core.database import SessionLocal
 from app.core.exceptions import EmailAlreadyUsedError
 from app.models.user import Role
 from app.services import auth_service
@@ -29,7 +29,6 @@ def create_user_command(args: argparse.Namespace) -> None:
     if password != getpass.getpass("Confirmer le mot de passe : "):
         sys.exit("Les mots de passe ne correspondent pas.")
 
-    Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         try:
             user = auth_service.create_user(
