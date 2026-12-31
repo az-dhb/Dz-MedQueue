@@ -1,0 +1,25 @@
+
+services:
+  - type: web
+    name: medqueue-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: medqueue-db
+          property: connectionString
+
+databases:
+  - name: medqueue-db
+    plan: free
+    databaseName: medqueue
+    user: medqueue
