@@ -76,3 +76,56 @@ def test_overflow_after_day_end():
 def test_consultation_without_start_is_rejected():
     with pytest.raises(ValueError):
         run([ticket(1, TicketStatus.EN_CONSULTATION)])
+
+
+def test_available_at_delays_patient_until_available():
+    result = run(
+        [
+            ticket(1, available_at=at(30)),
+            ticket(2),
+        ]
+    )
+
+    assert times(result) == [
+        (1, at(30)),
+        (2, at(50)),
+    ]
+
+
+def test_available_at_in_the_past_does_not_delay_patient():
+    result = run(
+        [
+            ticket(1, available_at=at(-10)),
+            ticket(2),
+        ]
+    )
+
+    assert times(result) == [
+        (1, at(0)),
+        (2, at(20)),
+    ]
+
+
+def test_delay_and_available_at_are_both_respected():
+    result = run(
+        [
+            ticket(1, delay_min=15, available_at=at(40)),
+            ticket(2),
+        ]
+    )
+
+    assert times(result) == [
+        (1, at(40)),
+        (2, at(60)),
+    ]
+
+
+def test_naive_available_at_is_rejected():
+    naive_datetime = datetime(2027, 1, 4, 9, 30)
+
+    with pytest.raises(ValueError, match="naive available_at"):
+        run(
+            [
+                ticket(1, available_at=naive_datetime),
+            ]
+        )

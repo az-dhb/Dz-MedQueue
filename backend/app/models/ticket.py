@@ -60,6 +60,21 @@ class Ticket(Base):
             postgresql_where=_ACTIVE,
             sqlite_where=_ACTIVE,
         ),
+        Index(
+            "uq_one_consultation_per_day",
+            "consultation_day_id",
+            unique=True,
+            postgresql_where=text("status = 'EN_CONSULTATION'"),
+            sqlite_where=text("status = 'EN_CONSULTATION'"),
+        ),
+        CheckConstraint(
+            "duration_min > 0 AND delay_min >= 0",
+            name="ck_ticket_duration",
+        ),
+        CheckConstraint(
+            "status IN ('EN_ATTENTE','APPELE','EN_CONSULTATION','TERMINE','ABSENT')",
+            name="ck_ticket_status",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -81,6 +96,7 @@ class Ticket(Base):
     queue_position: Mapped[int]
     estimated_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     delay_min: Mapped[int] = mapped_column(default=0, server_default="0")
+    available_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     qr_token: Mapped[str] = mapped_column(String(255), unique=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow

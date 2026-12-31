@@ -1,7 +1,12 @@
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_SECRET_KEY = "dev-only-secret-key-change-me-0123456789"
+ALLOWED_ENVIRONMENTS = {"development", "staging", "production", "test"}
+POSTGRES_SCHEMES = (
+    "postgresql://",
+    "postgresql+psycopg://",
+)
 
 
 class Settings(BaseSettings):
@@ -28,10 +33,36 @@ class Settings(BaseSettings):
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
+    @field_validator("environment", mode="before")
+    @classmethod
+    def normalize_and_validate_environment(cls, value: object) -> str:
+        if not isinstance(value, str):
+            raise ValueError("ENVIRONMENT doit être une chaîne de caractères")
+        normalized = value.strip().lower()
+        if normalized not in ALLOWED_ENVIRONMENTS:
+            allowed = ", ".join(sorted(ALLOWED_ENVIRONMENTS))
+            raise ValueError(
+                f"ENVIRONMENT invalide '{value}'. Valeurs autorisées : {allowed}"
+            )
+        return normalized
+
     @model_validator(mode="after")
-    def forbid_dev_secret_in_production(self) -> "Settings":
-        if self.environment == "production" and self.secret_key == DEV_SECRET_KEY:
+    def validate_production_security(self) -> "Settings":
+        if self.environment != "production":
+            return self
+
+        secret = self.secret_key.strip()
+        if not secret or secret == DEV_SECRET_KEY:
             raise ValueError("SECRET_KEY doit être défini en production")
+        if len(secret) < 32:
+            raise ValueError(
+                "SECRET_KEY doit contenir au moins 32 caractères en production"
+            )
+
+        db_url = self.database_url.strip().lower()
+        if not db_url.startswith(POSTGRES_SCHEMES):
+            raise ValueError("DATABASE_URL doit utiliser PostgreSQL en production")
+
         return self
 
 

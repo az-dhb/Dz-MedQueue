@@ -1,7 +1,7 @@
 import enum
 from datetime import date, datetime, time
 
-from sqlalchemy import Date, DateTime, ForeignKey, String, Time
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, String, Time
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -50,6 +50,13 @@ class VisitReason(Base):
 
 class ConsultationDay(Base):
     __tablename__ = "consultation_days"
+
+    __table_args__ = (
+        CheckConstraint(
+            "end_time > start_time",
+            name="ck_day_hours",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     doctor_id: Mapped[int] = mapped_column(

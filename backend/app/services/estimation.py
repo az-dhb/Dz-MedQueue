@@ -18,6 +18,7 @@ class QueueTicket:
     is_priority: bool = False
     delay_min: int = 0
     started_at: datetime | None = None
+    available_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -40,36 +41,71 @@ def estimate_cascade(
     day_start: datetime,
     day_end: datetime,
 ) -> CascadeResult:
-    """Estime l'heure de passage des tickets en attente ou appelés.
+    """Estimate consultation times while respecting priority and delays."""
 
-    Ordre : patient appelé, puis urgences, puis ordre d'arrivée.
-    Un retard (delay_min) décale ce patient et tous les suivants.
-    Les tickets en consultation, terminés ou absents ne sont pas renvoyés.
-    """
+    if any(value.tzinfo is None for value in (now, day_start, day_end)):
+        raise ValueError("All dates must have a timezone")
+
+    if day_end <= day_start:
+        raise ValueError("Day end must be after day start")
+
     reference = max(now, day_start)
-    for t in tickets:
-        if t.status == TicketStatus.EN_CONSULTATION:
-            if t.started_at is None:
-                raise ValueError(f"Ticket {t.id} en consultation sans started_at")
-            reference = max(reference, t.started_at + timedelta(minutes=t.duration_min))
+
+    for ticket in tickets:
+        if ticket.status == TicketStatus.EN_CONSULTATION:
+            if ticket.started_at is None:
+                raise ValueError(f"Ticket {ticket.id} en consultation sans started_at")
+
+            if ticket.started_at.tzinfo is None:
+                raise ValueError(f"Ticket {ticket.id} has a naive started_at")
+
+            reference = max(
+                reference,
+                ticket.started_at + timedelta(minutes=ticket.duration_min),
+            )
 
     queue = sorted(
         (
-            t
-            for t in tickets
-            if t.status in (TicketStatus.APPELE, TicketStatus.EN_ATTENTE)
+            ticket
+            for ticket in tickets
+            if ticket.status
+            in (
+                TicketStatus.APPELE,
+                TicketStatus.EN_ATTENTE,
+            )
         ),
-        key=lambda t: (
-            t.status != TicketStatus.APPELE,
-            not t.is_priority,
-            t.ticket_number,
+        key=lambda ticket: (
+            ticket.status != TicketStatus.APPELE,
+            not ticket.is_priority,
+            ticket.ticket_number,
         ),
     )
 
     estimates = []
-    for position, t in enumerate(queue, start=1):
-        start = reference + timedelta(minutes=t.delay_min)
-        estimates.append(Estimate(t.id, position, start))
-        reference = start + timedelta(minutes=t.duration_min)
 
-    return CascadeResult(estimates, any(e.estimated_time > day_end for e in estimates))
+    for position, ticket in enumerate(queue, start=1):
+        if ticket.duration_min <= 0 or ticket.delay_min < 0:
+            raise ValueError(f"Invalid duration or delay for ticket {ticket.id}")
+
+        start = reference + timedelta(minutes=ticket.delay_min)
+
+        if ticket.available_at is not None:
+            if ticket.available_at.tzinfo is None:
+                raise ValueError(f"Ticket {ticket.id} has a naive available_at")
+
+            start = max(start, ticket.available_at)
+
+        estimates.append(
+            Estimate(
+                ticket_id=ticket.id,
+                queue_position=position,
+                estimated_time=start,
+            )
+        )
+
+        reference = start + timedelta(minutes=ticket.duration_min)
+
+    return CascadeResult(
+        estimates=estimates,
+        overflow=any(estimate.estimated_time > day_end for estimate in estimates),
+    )

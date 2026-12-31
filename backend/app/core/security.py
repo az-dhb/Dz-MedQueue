@@ -1,3 +1,6 @@
+import hashlib
+import hmac
+import secrets
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -39,3 +42,39 @@ def decode_access_token(token: str) -> dict:
         algorithms=[settings.jwt_algorithm],
         options={"require": ["exp", "sub"]},
     )
+
+
+def create_qr_token(ticket_id: int) -> str:
+    """Create a signed QR token for a ticket."""
+    nonce = secrets.token_urlsafe(16)
+    payload = f"{ticket_id}:{nonce}"
+
+    signature = hmac.new(
+        settings.secret_key.encode("utf-8"),
+        payload.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
+    return f"{payload}:{signature}"
+
+
+def verify_qr_token(token: str, expected_ticket_id: int) -> bool:
+    """Verify that a QR token is authentic and belongs to the expected ticket."""
+    try:
+        ticket_id, nonce, signature = token.split(":", 2)
+
+        if int(ticket_id) != expected_ticket_id:
+            return False
+
+        payload = f"{ticket_id}:{nonce}"
+
+        expected_signature = hmac.new(
+            settings.secret_key.encode("utf-8"),
+            payload.encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+
+        return hmac.compare_digest(signature, expected_signature)
+
+    except (ValueError, TypeError):
+        return False

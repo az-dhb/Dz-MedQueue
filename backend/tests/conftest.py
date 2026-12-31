@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -12,14 +14,47 @@ from app.services import auth_service
 PASSWORD = "Passw0rd!x"
 
 
+def _get_test_database_url():
+    url = os.getenv("TEST_DATABASE_URL")
+
+    if not url:
+        return "sqlite://"
+
+    url = url.strip()
+
+    if url.startswith("postgres://"):
+        url = url.replace("postgres://", "postgresql+psycopg://", 1)
+    elif url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+psycopg://", 1)
+
+    if not url.startswith("postgresql+psycopg://"):
+        raise ValueError(
+            "TEST_DATABASE_URL must use PostgreSQL with the psycopg driver"
+        )
+
+    return url
+
+
 @pytest.fixture()
 def session_factory():
-    """Base SQLite en mémoire, neuve pour chaque test."""
-    engine = create_engine(
-        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
-    )
+    url = _get_test_database_url()
+
+    if url == "sqlite://":
+        engine = create_engine(
+            url,
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+    else:
+        engine = create_engine(url, pool_pre_ping=True)
+
+    # Each test starts with a clean, isolated set of application tables.
+    Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
+
     yield sessionmaker(bind=engine, autoflush=False)
+
+    Base.metadata.drop_all(engine)
     engine.dispose()
 
 
