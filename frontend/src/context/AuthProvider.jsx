@@ -16,7 +16,11 @@ export default function AuthProvider({ children }) {
   useEffect(() => {
     api.setOnExpired(() => logout("Your session expired. Please sign in again."));
     if (sessionStorage.getItem(api.TOKEN))
-      api.getMe().then(setUser).catch((e) => setNotice(api.errorText(e))).finally(() => setReady(true));
+      api
+        .getMe()
+        .then(setUser)
+        .catch((e) => setNotice(api.errorText(e)))
+        .finally(() => setReady(true));
   }, [logout]);
 
   const signIn = async (email, password) => {
@@ -26,5 +30,9 @@ export default function AuthProvider({ children }) {
     setNotice("");
   };
 
-  return <AuthContext.Provider value={{ user, ready, notice, signIn, logout }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ user, ready, notice, signIn, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }

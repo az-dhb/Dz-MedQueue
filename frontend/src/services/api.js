@@ -3,7 +3,9 @@ import axios from "axios";
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL, timeout: 70000 });
 export const TOKEN = "mq_token";
 let onExpired = () => {};
-export const setOnExpired = (fn) => { onExpired = fn; };
+export const setOnExpired = (fn) => {
+  onExpired = fn;
+};
 
 api.interceptors.request.use((c) => {
   const t = sessionStorage.getItem(TOKEN);
@@ -19,9 +21,15 @@ export function errorText(e) {
   if (!e.response) return "Can’t reach the server. It may be waking up, so try again in a minute.";
   const d = e.response.data?.detail;
   if (Array.isArray(d)) return d.map((x) => `${x.loc.at(-1)}: ${x.msg}`).join(". ");
-  return { "Email ou mot de passe incorrect": "Incorrect email or password.",
-    "Cet email est déjà utilisé": "This email is already registered.",
-    "Authentification invalide ou expirée": "Your session has expired." }[d] || d || "Something went wrong.";
+  return (
+    {
+      "Email ou mot de passe incorrect": "Incorrect email or password.",
+      "Cet email est déjà utilisé": "This email is already registered.",
+      "Authentification invalide ou expirée": "Your session has expired.",
+    }[d] ||
+    d ||
+    "Something went wrong."
+  );
 }
 
 const data = (p) => p.then((r) => r.data);
