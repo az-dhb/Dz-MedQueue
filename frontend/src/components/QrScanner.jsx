@@ -4,7 +4,8 @@ import * as api from "../services/api";
 import { STATUS, dayLabel } from "../utils/format";
 
 const card = "grid gap-3 rounded-3xl bg-white p-5 shadow-[0_8px_30px_rgba(41,59,83,.07)]";
-const button = "cursor-pointer rounded-xl border-0 bg-[#6d4ee8] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50";
+const button =
+  "cursor-pointer rounded-xl border-0 bg-[#6d4ee8] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50";
 const field = "min-w-0 flex-1 rounded-xl border border-solid border-[#dbe3ee] px-3 py-2 text-sm";
 
 function decode(source, width, height) {
@@ -43,7 +44,9 @@ export default function QrScanner({ day, days, reasons }) {
 
   useEffect(() => {
     if (!scanning) return;
-    let stream, timer, stopped = false;
+    let stream,
+      timer,
+      stopped = false;
     const element = video.current;
     const read = () => {
       const token = element.videoWidth && decode(element, element.videoWidth, element.videoHeight);
@@ -53,7 +56,9 @@ export default function QrScanner({ day, days, reasons }) {
     };
     const start = async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+        });
         if (stopped) return stream.getTracks().forEach((t) => t.stop());
         element.srcObject = stream;
         await element.play();
@@ -95,28 +100,74 @@ export default function QrScanner({ day, days, reasons }) {
   return (
     <section className={card}>
       <h2 className="m-0 text-base font-bold">Verify a ticket</h2>
-      <button className={button} disabled={busy} onClick={() => { setError(""); setTicket(null); setScanning(!scanning); }}>
+      <button
+        className={button}
+        disabled={busy}
+        onClick={() => {
+          setError("");
+          setTicket(null);
+          setScanning(!scanning);
+        }}
+      >
         {scanning ? "Stop camera" : "Scan with camera"}
       </button>
-      {scanning && <video ref={video} muted playsInline className="w-full max-w-sm justify-self-center rounded-2xl" />}
+      {scanning && (
+        <video
+          ref={video}
+          muted
+          playsInline
+          className="w-full max-w-sm justify-self-center rounded-2xl"
+        />
+      )}
       <label className="grid gap-1 text-xs font-semibold">
         Or upload a photo of the code
         <input type="file" accept="image/*" onChange={readPhoto} disabled={busy} />
       </label>
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setScanning(false); verify(new FormData(e.target).get("code")); }}>
-        <input className={field} name="code" aria-label="Ticket code" placeholder="Or paste the code" required maxLength={512} />
-        <button className={button} disabled={busy}>Verify</button>
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setScanning(false);
+          verify(new FormData(e.target).get("code"));
+        }}
+      >
+        <input
+          className={field}
+          name="code"
+          aria-label="Ticket code"
+          placeholder="Or paste the code"
+          required
+          maxLength={512}
+        />
+        <button className={button} disabled={busy}>
+          Verify
+        </button>
       </form>
-      {busy && <p role="status" className="m-0 text-sm">Checking…</p>}
-      {error && <p role="alert" className="m-0 rounded-xl bg-[#fde8e4] p-3 text-sm">{error}</p>}
+      {busy && (
+        <p role="status" className="m-0 text-sm">
+          Checking…
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="m-0 rounded-xl bg-[#fde8e4] p-3 text-sm">
+          {error}
+        </p>
+      )}
       {ticket && (
-        <div role="status" className={`rounded-2xl p-4 text-sm ${finished ? "bg-[#ffefc2]" : "bg-[#e1f6cf]"}`}>
+        <div
+          role="status"
+          className={`rounded-2xl p-4 text-sm ${finished ? "bg-[#ffefc2]" : "bg-[#e1f6cf]"}`}
+        >
           <strong className="block text-lg">Authentic ticket #{ticket.ticket_number}</strong>
           <p className="m-0">Status: {STATUS[ticket.status]}</p>
           <p className="m-0">Reason: {reasons.find((r) => r.id === ticket.reason_id)?.label}</p>
           {session && <p className="m-0">Session: {dayLabel(session)}</p>}
           {finished && <p className="m-0 font-bold">This ticket is no longer in the queue.</p>}
-          {day && ticket.consultation_day_id !== day.id && <p className="m-0 font-bold">It belongs to a different session from the one selected.</p>}
+          {day && ticket.consultation_day_id !== day.id && (
+            <p className="m-0 font-bold">
+              It belongs to a different session from the one selected.
+            </p>
+          )}
         </div>
       )}
     </section>
