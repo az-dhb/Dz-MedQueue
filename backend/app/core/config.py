@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     app_name: str = "DZ-MedQueue API"
     environment: str = "development"
     # URLs du frontend autorisées par CORS, séparées par des virgules
-    cors_origins: str = "http://localhost:5173,http://localhost:3000"
+    cors_origins: str = "http://localhost:5173,http://localhost:3000,https://dz-med-queue.vercel.app"
 
     database_url: str = "sqlite:///./medqueue.db"
 
