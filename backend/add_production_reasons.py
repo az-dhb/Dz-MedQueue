@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 
 from app.core.database import SessionLocal
@@ -10,12 +9,11 @@ REASONS = [
     ("URGENCE", "Urgence", 30, True),
 ]
 
+
 def main():
     with SessionLocal() as db:
         for code, label, duration, priority in REASONS:
-            existing = db.scalar(
-                select(VisitReason).where(VisitReason.code == code)
-            )
+            existing = db.scalar(select(VisitReason).where(VisitReason.code == code))
 
             if existing:
                 print(f"Already exists: {code}")
@@ -33,6 +31,7 @@ def main():
 
         db.commit()
         print("Production reasons initialized successfully.")
+
 
 if __name__ == "__main__":
     main()
